@@ -5,7 +5,7 @@ use keyring_core::{Error, Result};
 use regex::Regex;
 
 use crate::{
-    error::AndroidKeyringResult,
+    error::{AndroidKeyringError, AndroidKeyringResult},
     keystore::{
         BLOCK_MODE_GCM, ENCRYPTION_PADDING_NONE, KEY_ALGORITHM_AES, Key,
         KeyGenParameterSpecBuilder, KeyGenerator, KeyStore, PROVIDER, PURPOSE_DECRYPT,
@@ -169,7 +169,9 @@ impl Vault {
             let file = self.get_file(env)?;
             let editor = file.edit(env)?;
             editor.put_string(env, CONFIG_KEY, &config_value)?;
-            editor.commit(env)?;
+            if !editor.commit(env)? {
+                return Err(AndroidKeyringError::CommitFailed);
+            }
             Ok(())
         })?;
         Ok(())

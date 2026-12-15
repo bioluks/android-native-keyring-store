@@ -5,7 +5,7 @@ use keyring_core::{Credential, api::CredentialApi};
 
 use crate::{
     crypto::{decrypt, encrypt},
-    error::AndroidKeyringResult,
+    error::{AndroidKeyringError, AndroidKeyringResult},
     keystore::{
         BLOCK_MODE_GCM, ENCRYPTION_PADDING_NONE, KEY_ALGORITHM_AES, Key,
         KeyGenParameterSpecBuilder, KeyGenerator, KeyStore, PROVIDER, PURPOSE_DECRYPT,
@@ -85,7 +85,9 @@ impl CredentialApi for Cred {
             let key = Self::get_key(env, &self.service)?;
             let ciphertext = encrypt(env, key, secret)?;
             let edit = file.edit(env)?;
-            edit.put_binary(env, &self.user, &ciphertext)?.commit(env)?;
+            if !edit.put_binary(env, &self.user, &ciphertext)?.commit(env)? {
+                return Err(AndroidKeyringError::CommitFailed);
+            }
             Ok(())
         })?;
 
@@ -116,8 +118,9 @@ impl CredentialApi for Cred {
         self.check_for_exception(|env| {
             let file = Self::get_file(env, &self.context, &self.service)?;
             let edit = file.edit(env)?;
-            edit.remove(env, &self.user)?.commit(env)?;
-            edit.commit(env)?;
+            if !edit.remove(env, &self.user)?.commit(env)? {
+                return Err(AndroidKeyringError::CommitFailed);
+            }
             Ok(())
         })?;
 

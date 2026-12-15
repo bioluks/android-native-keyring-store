@@ -4,6 +4,8 @@ pub enum AndroidKeyringError {
     JniError(#[from] jni::errors::Error),
     #[error("Java exception was thrown")]
     JavaExceptionThrow,
+    #[error("SharedPreferences commit failed to write to persistent storage")]
+    CommitFailed,
     #[error("{1}")]
     CorruptedData(Vec<u8>, CorruptedData),
     #[error(transparent)]
@@ -17,6 +19,9 @@ impl From<AndroidKeyringError> for keyring_core::Error {
                 keyring_core::Error::PlatformFailure(Box::new(error))
             }
             e @ AndroidKeyringError::JavaExceptionThrow => {
+                keyring_core::Error::PlatformFailure(Box::new(e))
+            }
+            e @ AndroidKeyringError::CommitFailed => {
                 keyring_core::Error::PlatformFailure(Box::new(e))
             }
             AndroidKeyringError::CorruptedData(data, error) => {
